@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geoportal Armijos | Plataforma Geoespacial</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.4.0/ol.css">
+    
+    <style>
+        /* TEMA OSCURO PREMIUM */
+        :root {
+            --bg-principal: #0d1117;       
+            --bg-tarjeta: #161b22;         
+            --bg-hover: #21262d;           
+            --borde: #30363d;              
+            --texto-principal: #c9d1d9;    
+            --texto-secundario: #8b949e;   
+            --acento: #58a6ff;             
+            --acento-hover: #1f6feb;
+            --alerta-bg: rgba(210, 153, 34, 0.1);
+            --alerta-borde: #d29922;
+            --alerta-texto: #e3b341;
+        }
+
+        html { scroll-behavior: smooth; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-principal);
+            background-image: radial-gradient(circle at top right, rgba(88,166,255,0.05), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(35,134,54,0.05), transparent 40%);
+            color: var(--texto-principal);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        /* BARRA DE NAVEGACIÓN */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 5%;
+            background-color: rgba(13, 17, 23, 0.95);
+            border-bottom: 1px solid var(--borde);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-logo-icon {
+            background: linear-gradient(135deg, var(--acento), #8b5cf6);
+            color: white;
+            width: 38px; height: 38px;
+            border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: 700; font-size: 18px;
+        }
+        .nav-logo-texto h1 { margin: 0; font-size: 16px; color: #fff; }
+        .nav-logo-texto p { margin: 0; font-size: 12px; color: var(--texto-secundario); }
+        
+        .nav-enlaces { display: flex; gap: 20px; }
+        .nav-enlaces a {
+            color: var(--texto-secundario);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .nav-enlaces a:hover { color: var(--texto-principal); }
+
+        /* CONTENEDOR CENTRAL */
+        .contenedor { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+
+        /* ADVERTENCIA (NUEVO CÓDIGO) */
+        .alerta-advertencia {
+            background-color: var(--alerta-bg);
+            border: 1px solid var(--alerta-borde);
+            color: var(--alerta-texto);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .alerta-advertencia strong { color: #fff; }
+        .btn-cerrar-alerta {
+            background: transparent;
+            border: none;
+            color: var(--alerta-texto);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 5px;
+            transition: 0.3s;
+        }
+        .btn-cerrar-alerta:hover { color: #fff; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* HERO SECTION (Introducción) */
+        .hero {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 60px;
+            align-items: center;
+        }
+        .hero-texto .badge {
+            display: inline-block;
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--acento);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border: 1px solid rgba(88, 166, 255, 0.2);
+        }
+        .hero-texto h2 { font-size: 36px; margin: 0 0 15px 0; color: #fff; line-height: 1.2; }
+        .hero-texto p { color: var(--texto-secundario); margin-bottom: 25px; font-size: 16px; }
+        
+        .hero-botones { display: flex; gap: 15px; }
+        .btn {
+            padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 600;
+            text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: 0.3s;
+        }
+        .btn-primario { background-color: var(--acento); color: #fff; }
+        .btn-primario:hover { background-color: var(--acento-hover); }
+        .btn-secundario { background-color: var(--bg-tarjeta); color: var(--texto-principal); border-color: var(--borde); }
+        .btn-secundario:hover { background-color: var(--bg-hover); border-color: var(--texto-secundario); }
+
+        /* CUADRÍCULA DE RESUMEN */
+        .hero-grid {
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 25px;
+        }
+        .hero-grid h3 { margin-top: 0; font-size: 13px; color: var(--texto-secundario); text-transform: uppercase; letter-spacing: 1px; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;}
+        .grid-item {
+            background: var(--bg-principal);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--borde);
+        }
+        .grid-item h4 { margin: 0 0 5px 0; color: #fff; font-size: 15px; }
+        .grid-item p { margin: 0; font-size: 13px; color: var(--texto-secundario); }
+
+        /* SECCIONES COMUNES */
+        .seccion {
+            margin-bottom: 60px;
+            padding-top: 20px;
+            border-top: 1px solid var(--borde);
+        }
+        .seccion-header { margin-bottom: 25px; }
+        .seccion-header h2 { color: #fff; font-size: 24px; margin: 0 0 10px 0; }
+        .seccion-header p { color: var(--texto-secundario); margin: 0; }
+
+        /* VISOR PDF */
+        .visor-pdf iframe {
+            width: 100%; height: 600px;
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            background: var(--bg-principal);
+        }
+
+        /* MAPA INTERACTIVO OPENLAYERS */
+        .mapa-interactivo-contenedor {
+            height: 550px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--borde);
+            background: #eee; 
+        }
+        .info-coordenadas {
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde);
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            color: var(--acento);
+            text-align: right;
+        }
+
+        /* CORRECCIÓN PARA LAS COORDENADAS DE OPENLAYERS */
+        .info-coordenadas .ol-mouse-position {
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            display: inline-block;
+            color: var(--acento);
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        /* VISOR WMS (Rotativo) */
+        .visor-wms-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .menu-capas { display: flex; flex-direction: column; gap: 10px; }
+        .btn-capa {
+            background: var(--bg-principal);
+            color: var(--texto-principal);
+            border: 1px solid var(--borde);
+            padding: 12px 15px;
+            border-radius: 6px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+        .btn-capa:hover { background: var(--bg-hover); }
+        .btn-capa.activa {
+            background: rgba(88, 166, 255, 0.1);
+            border-color: var(--acento);
+            color: var(--acento);
+        }
+        .pantalla-wms {
+            background: #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+        }
+        .pantalla-wms img { width: 100%; height: auto; display: block; }
+
+        /* TABLA DE DESCARGAS */
+        .tabla-contenedor {
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 15px 20px; border-bottom: 1px solid var(--borde); font-size: 14px; }
+        th { background-color: rgba(255,255,255,0.02); color: var(--texto-secundario); font-weight: 600; text-transform: uppercase; font-size: 12px; }
+        tr:hover { background-color: var(--bg-hover); }
+        tr:last-child td { border-bottom: none; }
+        
+        .descarga-links { display: flex; gap: 8px; }
+        .enlace-d {
+            background: var(--borde); color: #fff; text-decoration: none;
+            padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;
+            transition: 0.2s; text-align: center;
+        }
+        .enlace-d:hover { opacity: 0.8; }
+        .d-shp { background: #238636; } 
+        .d-kml { background: #d29922; } 
+        .d-gml { background: #1f6feb; } 
+
+        /* CONTACTO */
+        .seccion-contacto {
+            text-align: center;
+            background: var(--bg-tarjeta);
+            padding: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--borde);
+            margin-bottom: 20px;
+        }
+
+        footer {
+            text-align: center; padding: 40px; margin-top: 40px;
+            border-top: 1px solid var(--borde); color: var(--texto-secundario); font-size: 13px;
+        }
+
+        /* Adaptabilidad a celulares */
+        @media (max-width: 800px) {
+            .hero, .visor-wms-grid { grid-template-columns: 1fr; }
+            .nav-enlaces { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-logo">
+            <div class="nav-logo-icon">A</div>
+            <div class="nav-logo-texto">
+                <h1>Geoportal Armijos</h1>
+                <p>Ing. Guido Armijos</p>
+            </div>
+        </div>
+        <div class="nav-enlaces">
+            <a href="#perfil">Curriculum</a>
+            <a href="#visor-wms">Capas WMS</a>
+            <a href="#descargas">Descargas WFS</a>
+            <a href="#visor-mapa">Mapa Unido</a>
+            <a href="#contacto">Contacto</a>
+        </div>
+    </nav>
+
+    <div class="contenedor">
+
+        <div class="alerta-advertencia" id="alerta-servidor">
+            <div>
+                <strong>⚠️ Advertencia:</strong> Algunos servicios de mapas requieren conexión a un servidor no seguro (HTTP). Si las capas no cargan, por favor verifica que tu navegador permite cargar contenido mixto ("mixed content").
+            </div>
+            <button class="btn-cerrar-alerta" onclick="document.getElementById('alerta-servidor').style.display='none'" title="Cerrar advertencia">✖</button>
+        </div>
+        <header class="hero">
+            <div class="hero-texto">
+                <span class="badge">● Proyecto Práctico Universitario</span>
+                <h2>Visualización y descarga de información geoespacial</h2>
+                <p>Plataforma centralizada para consultar servicios geográficos, analizar mapas cartográficos interactivos y descargar datos vectoriales para procesamiento SIG en Cuenca.</p>
+                <div class="hero-botones">
+                    <a href="#visor-mapa" class="btn btn-primario">Explorar Mapa</a>
+                    <a href="#descargas" class="btn btn-secundario">Datos Vectoriales</a>
+                </div>
+            </div>
+            
+            <div class="hero-grid">
+                <h3>Resumen de Funcionalidades</h3>
+                <div class="grid-4">
+                    <div class="grid-item">
+                        <h4>Curriculum</h4>
+                        <p>Documentación incrustada mediante Iframe.</p>
+                    </div>
+                    <div class="grid-item">
+                        <h4>WMS</h4>
+                        <p>Cambio interactivo de 3 capas y composición general.</p>
+                    </div>
+                    <div class="grid-item">
+                        <h4>WFS</h4>
+                        <p>Descarga directa de datos espaciales (SHP, KML, GML).</p>
+                    </div>
+                    <div class="grid-item">
+                        <h4>Mapa Unido</h4>
+                        <p>Fondo OSM, capa GeoServer, escala y coordenadas.</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section id="perfil" class="seccion">
+            <div class="seccion-header">
+                <h2>1. Curriculum Vitae del Estudiante</h2>
+                <p>Perfil académico y profesional. Especialista en Teledetección y SIG.</p>
+            </div>
+            <div class="visor-pdf">
+                <iframe src="CURRICULUM.pdf" title="Curriculum Vitae Ing. Guido Armijos"></iframe>
+            </div>
+        </section>
+
+        <section id="visor-wms" class="seccion">
+            <div class="seccion-header">
+                <h2>2. Explorador de Capas WMS</h2>
+                <p>Botones para visualizar y cambiar la imagen WMS obtenida desde el servidor IDESINDE.</p>
+            </div>
+
+            <div class="visor-wms-grid">
+                <div class="menu-capas">
+                    <button class="btn-capa activa" onclick="cambiarCapa(0, this)">Composición (3 Capas)</button>
+                    <button class="btn-capa" onclick="cambiarCapa(1, this)">Capa 1: Zona Urbana</button>
+                    <button class="btn-capa" onclick="cambiarCapa(2, this)">Capa 2: Vías de Cuenca</button>
+                    <button class="btn-capa" onclick="cambiarCapa(3, this)">Capa 3: Eventos</button>
+                </div>
+                
+                <div class="pantalla-wms">
+                    <img id="imagen-wms" 
+                         src="http://159.65.163.230:8080/geoserver/armijos/wms?service=WMS&version=1.1.0&request=GetMap&layers=armijos%3ACAPAS_CUENCA&bbox=714403.1639999999%2C9675268.288%2C734825.2626000001%2C9687640.382900001&width=768&height=465&srs=EPSG%3A32717&styles=&format=image%2Fpng" 
+                         alt="Previsualización WMS">
+                </div>
+            </div>
+        </section>
+
+        <section id="descargas" class="seccion">
+            <div class="seccion-header">
+                <h2>3. Descargas WFS (IDESINDE)</h2>
+                <p>Botones para descargar las capas en los formatos solicitados: Shapefile, KML y GML.</p>
+            </div>
+
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre de la Capa (FeatureType)</th>
+                            <th>Acceso a Descarga Directa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color: #fff;">ZONA_URBANA_CUENCA</td>
+                            <td class="descarga-links">
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:ZONA_URBANA_CUENCA&outputformat=shape-zip" class="enlace-d d-shp" download>SHP</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:ZONA_URBANA_CUENCA&outputformat=kml" class="enlace-d d-kml" download>KML</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:ZONA_URBANA_CUENCA&outputformat=gml3" class="enlace-d d-gml" download>GML</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: #fff;">VIAS_CUENCA</td>
+                            <td class="descarga-links">
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:VIAS_CUENCA&outputformat=shape-zip" class="enlace-d d-shp" download>SHP</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:VIAS_CUENCA&outputformat=kml" class="enlace-d d-kml" download>KML</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:VIAS_CUENCA&outputformat=gml3" class="enlace-d d-gml" download>GML</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: #fff;">EVENTOS_CUENCA</td>
+                            <td class="descarga-links">
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:EVENTOS_CUENCA&outputformat=shape-zip" class="enlace-d d-shp" download>SHP</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:EVENTOS_CUENCA&outputformat=kml" class="enlace-d d-kml" download>KML</a>
+                                <a href="http://159.65.163.230:8080/geoserver/ows?service=WFS&acceptversions=2.0.0&request=Getfeature&typename=armijos:EVENTOS_CUENCA&outputformat=gml3" class="enlace-d d-gml" download>GML</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="visor-mapa" class="seccion">
+            <div class="seccion-header">
+                <h2>4. Mapa Unido en OpenLayers</h2>
+                <p>Fondo de OpenStreetMap con superposición de la composición WMS, barra de escala y visualizador de coordenadas (Lat/Long).</p>
+            </div>
+            
+            <div id="mapa-interactivo" class="mapa-interactivo-contenedor"></div>
+            
+            <div id="coordenadas-mapa" class="info-coordenadas">
+                Mueva el cursor sobre el mapa para ver coordenadas
+            </div>
+        </section>
+
+        <section id="contacto" class="seccion-contacto">
+            <h2 style="margin-top: 0;">5. Contacto</h2>
+            <p style="color: var(--texto-secundario); margin-bottom: 25px;">
+                ¿Tienes consultas adicionales sobre los datos vectoriales o requieres servicios profesionales de topografía?
+            </p>
+            <a href="mailto:guidoarmijos89@gmail.com?subject=Consulta%20desde%20el%20Geoportal%20Armijos" class="btn btn-primario" style="font-size: 16px; padding: 15px 30px; display: inline-block;">
+                ✉️ Enviar correo al administrador
+            </a>
+        </section>
+
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Geoportal Armijos. Desarrollado para análisis en Azuay.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/ol@v10.4.0/dist/ol.js"></script>
+
+    <script>
+        // --- Lógica del Visor WMS de Imágenes ---
+        const urlsWMS = [
+            "http://159.65.163.230:8080/geoserver/armijos/wms?service=WMS&version=1.1.0&request=GetMap&layers=armijos%3ACAPAS_CUENCA&bbox=714403.1639999999%2C9675268.288%2C734825.2626000001%2C9687640.382900001&width=768&height=465&srs=EPSG%3A32717&styles=&format=image%2Fpng",
+            "http://159.65.163.230:8080/geoserver/armijos/wms?service=WMS&version=1.1.0&request=GetMap&layers=armijos%3AZONA_URBANA_CUENCA&bbox=714403.1639999999%2C9675268.288%2C734825.2626000001%2C9687640.3829&width=768&height=465&srs=EPSG%3A32717&styles=&format=image%2Fpng",
+            "http://159.65.163.230:8080/geoserver/armijos/wms?service=WMS&version=1.1.0&request=GetMap&layers=armijos%3AVIAS_CUENCA&bbox=714412.6783999996%2C9675361.2138%2C734818.0626999995%2C9687640.382900001&width=768&height=462&srs=EPSG%3A32717&styles=&format=image%2Fpng",
+            "http://159.65.163.230:8080/geoserver/armijos/wms?service=WMS&version=1.1.0&request=GetMap&layers=armijos%3AEVENTOS_CUENCA&bbox=717638.4675000003%2C9677316.4803%2C730552.0%2C9686508.0&width=768&height=546&srs=EPSG%3A32717&styles=&format=image%2Fpng"
+        ];
+
+        function cambiarCapa(indice, botonSeleccionado) {
+            const imagen = document.getElementById("imagen-wms");
+            imagen.src = urlsWMS[indice] + "&t=" + new Date().getTime(); 
+            
+            const todosLosBotones = document.querySelectorAll(".btn-capa");
+            todosLosBotones.forEach(btn => btn.classList.remove("activa")); 
+            botonSeleccionado.classList.add("activa"); 
+        }
+
+        // --- Lógica del Mapa Unido Interactivo con Controles ---
+        window.onload = function() {
+            const map = new ol.Map({
+                target: 'mapa-interactivo',
+                controls: ol.control.defaults.defaults().extend([
+                    new ol.control.ScaleLine(),
+                    new ol.control.MousePosition({
+                        coordinateFormat: function(coord) {
+                            return `Latitud: ${coord[1].toFixed(5)} | Longitud: ${coord[0].toFixed(5)}`;
+                        },
+                        projection: 'EPSG:4326',
+                        target: document.getElementById('coordenadas-mapa')
+                    })
+                ]),
+                layers: [
+                    new ol.layer.Tile({
+                        source: new ol.source.OSM()
+                    }),
+                    new ol.layer.Tile({
+                        source: new ol.source.TileWMS({
+                            url: 'http://159.65.163.230:8080/geoserver/armijos/wms',
+                            params: {
+                                'LAYERS': 'armijos:CAPAS_CUENCA', 
+                                'TILED': true,
+                                'TRANSPARENT': true
+                            },
+                            serverType: 'geoserver',
+                            transition: 0
+                        })
+                    })
+                ],
+                view: new ol.View({
+                    center: ol.proj.fromLonLat([-79.004, -2.900]),
+                    zoom: 12
+                })
+            });
+        };
+    </script>
+</body>
+</html>
